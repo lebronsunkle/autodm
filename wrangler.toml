@@ -1,0 +1,35 @@
+name = "autodm"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+# Polls for new comments every minute (backup for webhooks, and what makes it
+# work before Meta approves the app). Token refresh piggybacks on this.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "autodm"
+database_id = "ea651d17-5888-459a-8e11-2b942e1d7100"
+
+[vars]
+PUBLIC_URL = "https://autodm.deepsteppe.workers.dev"
+IG_APP_ID = "1126299443084716"
+GRAPH_HOST = "https://graph.instagram.com"
+GRAPH_VERSION = "v25.0"
+IG_OAUTH_HOST = "https://api.instagram.com"
+IG_AUTH_URL = "https://www.instagram.com/oauth/authorize"
+OPERATOR_NAME = "Deep Steppe"
+CONTACT_EMAIL = "adam@deepsteppe.com"
+TIMEZONE = "America/Los_Angeles"
+DEFAULT_RULE_POSTS = "5"
+POLLING = "on"
+# Shotgun ticket sync. Organizer ID is in Smartboard, Settings, Integrations, Shotgun APIs.
+SHOTGUN_ORGANIZER_ID = "199831"
+
+# Secrets (set with: npx wrangler secret put NAME)
+#   IG_APP_SECRET   Instagram app secret from the Meta dashboard
+#   VERIFY_TOKEN    any random string, pasted into the Meta webhook settings too
+#   ADMIN_PASSWORD  password for the admin page
+#   SHOTGUN_TOKEN   optional; Shotgun API token (same page as the organizer ID)
+#   SALES_KEY       optional; random string for the /api/sales feed (Shopify webhook etc.)
