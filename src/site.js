@@ -220,9 +220,9 @@ ${s.scene === false ? "" : `<div class="scene" aria-hidden="true"><img src="/sce
     <h1><span class="metal mark" style="--art:url(${artSrc("wordmark", v)})"><img src="${artSrc("wordmark", v)}" alt="Deep Steppe" width="900" height="338"></span><span class="city">Los Angeles</span></h1>
     <p class="sr" style="position:absolute;left:-9999px">Rooted in ritual, shaped by movement.</p>
     <div class="btns fade" style="animation-delay:1.4s">
-      <a class="btn solid" href="${esc(bandcamp)}" rel="noopener">Buy on Bandcamp</a>
+      ${strip ? `<a class="btn solid" href="/shop">Shop merch</a>` : ""}
+      <a class="btn ${strip ? "ghost" : "solid"}" href="${esc(bandcamp)}" rel="noopener">Buy on Bandcamp</a>
       <a class="btn ghost" href="${esc(soundcloud)}" rel="noopener">Listen on SoundCloud</a>
-      ${strip ? `<a class="btn ghost" href="/shop">Shop merch</a>` : ""}
     </div>
     ${s.eventLineup ? `<div class="event fade" style="animation-delay:1.5s">
       <span class="lbl">Next event</span>
