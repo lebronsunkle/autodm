@@ -125,4 +125,11 @@ npx wrangler secret put STRIPE_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
+To load the two hoodies (Parental Advisory and Lounge, S to XXL, $70, no stock limit) with their photos:
+
+```
+npx wrangler d1 execute autodm --remote --file schema.sql
+npx wrangler d1 execute autodm --remote --file seed/hoodies.sql
+```
+
 Use test keys (`sk_test_...`) first and buy something with card 4242 4242 4242 4242, then swap in the live key and live webhook secret.

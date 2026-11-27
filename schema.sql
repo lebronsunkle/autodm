@@ -136,3 +136,15 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- Shop (also created on first use by ensureShop in src/shop.js)
+CREATE TABLE IF NOT EXISTS products ( id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, description TEXT, price INTEGER NOT NULL, images TEXT, active INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS variants ( id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, label TEXT NOT NULL, stock INTEGER, price INTEGER, position INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);
+CREATE INDEX IF NOT EXISTS variants_by_product ON variants (product_id);
+CREATE TABLE IF NOT EXISTS shop_images ( id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, mime TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS holds ( id INTEGER PRIMARY KEY AUTOINCREMENT, checkout TEXT NOT NULL, variant_id INTEGER NOT NULL, qty INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS holds_by_variant ON holds (variant_id, expires_at);
+CREATE INDEX IF NOT EXISTS holds_by_checkout ON holds (checkout);
+CREATE TABLE IF NOT EXISTS checkouts ( id TEXT PRIMARY KEY, session_id TEXT, items TEXT NOT NULL, region TEXT, campaign TEXT, status TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS orders ( id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT UNIQUE NOT NULL, payment_intent TEXT, checkout TEXT, email TEXT, name TEXT, phone TEXT, ship_name TEXT, ship_line1 TEXT, ship_line2 TEXT, ship_city TEXT, ship_state TEXT, ship_zip TEXT, ship_country TEXT, items TEXT NOT NULL, subtotal INTEGER, shipping INTEGER, discount INTEGER, total INTEGER, campaign TEXT, status TEXT NOT NULL DEFAULT 'paid', tracking TEXT, created_at INTEGER NOT NULL, shipped_at INTEGER);
+CREATE INDEX IF NOT EXISTS orders_by_status ON orders (status, created_at);
