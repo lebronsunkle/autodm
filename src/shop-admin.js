@@ -67,6 +67,7 @@ async function shopHome(env, msg) {
       <div class="two"><div><label>Worldwide, first item</label><input name="intl_first" value="${st.intlFirst / 100}"></div><div><label>Worldwide, each extra item</label><input name="intl_extra" value="${st.intlExtra / 100}"></div></div>
       <label>Countries the worldwide rate ships to (2 letter codes; blank resets to the default list)</label>
       <textarea name="intl_countries" rows="3">${esc(st.intlCountries.join(" "))}</textarea>
+      <label>Ships on or around (shows on product pages, the bag, Stripe checkout and the thank you page; blank hides it)</label><input name="ships" value="${esc(st.ships)}" placeholder="December 14">
       <label>Section title on the site</label><input name="title" value="${esc(st.title)}">
       <p><button class="btn sm">Save shipping</button></p>
     </form>`);
@@ -240,6 +241,7 @@ export async function handleShopAdmin(request, env, url) {
     const countries = String(f.get("intl_countries") || "").toUpperCase().split(/[\s,]+/).filter((c) => /^[A-Z]{2}$/.test(c) && c !== "US");
     await setSetting(env, "shop_intl_countries", countries.length ? countries.join(" ") : INTL_DEFAULT);
     await setSetting(env, "shop_title", String(f.get("title") || "").trim().slice(0, 40));
+    await setSetting(env, "shop_ships", String(f.get("ships") || "").trim().slice(0, 60));
     return go("/admin/shop", "Shipping saved");
   }
   if ((m = path.match(/^\/admin\/shop\/(\d+)$/)) && method === "GET") {

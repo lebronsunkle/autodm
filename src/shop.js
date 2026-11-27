@@ -57,6 +57,7 @@ export async function shopSettings(env) {
     intlExtra: await n("shop_intl_extra", 500),
     intlCountries: (await getSetting(env, "shop_intl_countries", INTL_DEFAULT)).toUpperCase().split(/[\s,]+/).filter((c) => /^[A-Z]{2}$/.test(c) && c !== "US"),
     title: await getSetting(env, "shop_title", "Merch"),
+    ships: (await getSetting(env, "shop_ships", "")).trim(), // e.g. "December 14"; blank hides it
   };
 }
 
@@ -219,6 +220,7 @@ async function startCheckout(request, env, url) {
       shipping_options: [{ shipping_rate_data: { type: "fixed_amount", display_name: region === "intl" ? "International shipping" : "US shipping", fixed_amount: { amount: shippingFor(st, region, qty), currency: "usd" } } }],
       phone_number_collection: { enabled: "true" },
       allow_promotion_codes: "true",
+      custom_text: st.ships ? { submit: { message: `Ships on or around ${st.ships}.` } } : undefined,
       success_url: `${url.origin}/shop/thanks?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${url.origin}/shop/bag`,
       expires_at: expires,
@@ -481,6 +483,7 @@ async function productPage(request, env, slug, url) {
         <select name="qty" aria-label="Quantity">${Array.from({ length: Math.max(1, maxQ) }, (_, i) => `<option>${i + 1}</option>`).join("")}</select>
         <button class="btn solid" ${p.soldOut ? "disabled" : ""}>${p.soldOut ? "Sold out" : "Add to bag"}</button>
       </div>
+      ${st.ships ? `<p class="note">Ships on or around ${esc(st.ships)}</p>` : ""}
       <p class="small muted">Ships from Los Angeles. US shipping ${cents(st.usFirst)}, international ${cents(st.intlFirst)}.</p>
     </form></div>`;
   return shell(env, request, `${p.title} | Deep Steppe`, body, { current: "shop", desc: p.description?.slice(0, 160), ogImage: imgs[0] ? imgUrl(imgs[0], 1200) : "" });
@@ -523,6 +526,7 @@ async function bagPage(request, env, url) {
       <label><span><input type="radio" name="region" value="intl">Worldwide</span><span>${cents(shippingFor(st, "intl", qty))}</span></label>
     </fieldset>
     <button class="btn solid" ${qty ? "" : "disabled"}>Check out</button>
+    ${st.ships ? `<p class="small">Ships on or around ${esc(st.ships)}</p>` : ""}
     <p class="small muted">You'll pay on Stripe's secure checkout. Promo codes go there too.</p>
   </form></div>`;
   return shell(env, request, "Bag | Deep Steppe", body, { current: "bag" });
@@ -531,6 +535,7 @@ async function bagPage(request, env, url) {
 async function thanksPage(request, env, url) {
   const id = url.searchParams.get("session_id") || "";
   let ok = false, email = "";
+  const { ships } = await shopSettings(env);
   if (/^cs_[A-Za-z0-9_]+$/.test(id) && stripeReady(env)) {
     try {
       const s = await stripe(env, "GET", `checkout/sessions/${id}`);
@@ -538,7 +543,7 @@ async function thanksPage(request, env, url) {
     } catch (e) { console.log("thanks lookup", e.message); }
   }
   const body = ok
-    ? `<div style="max-width:560px;display:flex;flex-direction:column;gap:22px"><h1>Thank you</h1><p class="desc">Your order is in. A receipt is on its way${email ? ` to ${esc(email)}` : ""}, and we'll ship from Los Angeles soon.</p><div><a class="btn ghost" href="/">Back to Deep Steppe</a></div></div>`
+    ? `<div style="max-width:560px;display:flex;flex-direction:column;gap:22px"><h1>Thank you</h1><p class="desc">Your order is in. A receipt is on its way${email ? ` to ${esc(email)}` : ""}, and ${ships ? `it ships on or around ${esc(ships)}` : "we'll ship from Los Angeles soon"}.</p><div><a class="btn ghost" href="/">Back to Deep Steppe</a></div></div>`
     : `<div style="max-width:560px;display:flex;flex-direction:column;gap:22px"><h1>Almost there</h1><p class="desc">We couldn't confirm the payment yet. If you were charged, your receipt from Stripe is the confirmation. Questions: ${esc(env.CONTACT_EMAIL || "adam@deepsteppe.com")}</p><div><a class="btn ghost" href="/shop/bag">Back to bag</a></div></div>`;
   const res = await shell(env, request, "Thank you | Deep Steppe", body);
   if (ok) res.headers.append("set-cookie", `${BAG}=; Path=/; Max-Age=0`);
