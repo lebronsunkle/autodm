@@ -33,3 +33,5 @@ SHOTGUN_ORGANIZER_ID = "199831"
 #   ADMIN_PASSWORD  password for the admin page
 #   SHOTGUN_TOKEN   optional; Shotgun API token (same page as the organizer ID)
 #   SALES_KEY       optional; random string for the /api/sales feed (Shopify webhook etc.)
+#   STRIPE_SECRET_KEY      shop checkout; Stripe secret key (sk_test_... first, sk_live_... to go live)
+#   STRIPE_WEBHOOK_SECRET  shop; signing secret (whsec_...) of the webhook pointed at https://deepsteppe.com/shop/stripe-webhook

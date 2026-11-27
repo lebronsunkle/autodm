@@ -7,6 +7,7 @@ import {
   CHARACTER_SATIN_WEBP_B64, WORDMARK_SATIN_WEBP_B64, MOTTLE_WEBP_B64, STATIC_WEBP_B64, RING_WEBP_B64, SCENE_WEBP_B64,
 } from "./assets.js";
 import { esc, html, now } from "./util.js";
+import { handleShop, shopStrip, STRIP_CSS } from "./shop.js";
 
 const BANDCAMP_DEFAULT = "https://deepsteppe.bandcamp.com";
 const SOUNDCLOUD_DEFAULT = "https://soundcloud.com/adamrose-deepsteppe";
@@ -71,7 +72,7 @@ function lineupHtml(text) {
   return parts.map((p) => `<span class="nm">${esc(p.trim())}</span>`).join(" ");
 }
 
-function landing(env, state, s, origin) {
+function landing(env, state, s, origin, strip = "") {
   const ogImage = `${origin}/og.png?v=${fingerprint(OG_PNG_B64)}`;
   const bandcamp = s.bandcamp || env.BANDCAMP_URL || BANDCAMP_DEFAULT;
   const soundcloud = s.soundcloud || env.SOUNDCLOUD_URL || SOUNDCLOUD_DEFAULT;
@@ -200,6 +201,7 @@ main,.ticker,.ground{position:relative;z-index:1}
   .words{animation-duration:120s!important}
   .dots{animation-duration:200s!important}
 }
+${strip ? STRIP_CSS : ""}
 </style></head>
 <body style="--mottle:url(/mottle.webp?v=${fingerprint(MOTTLE_WEBP_B64)});--static:url(/static.webp?v=${fingerprint(STATIC_WEBP_B64)})" class="${v === "satin" ? "chrome satin" : v}">
 <div class="ticker" aria-label="${esc(s.ticker)}"><div class="run" aria-hidden="true"><span>${tickRun}</span><span>${tickRun}</span></div></div>
@@ -220,6 +222,7 @@ ${s.scene === false ? "" : `<div class="scene" aria-hidden="true"><img src="/sce
     <div class="btns fade" style="animation-delay:1.4s">
       <a class="btn solid" href="${esc(bandcamp)}" rel="noopener">Buy on Bandcamp</a>
       <a class="btn ghost" href="${esc(soundcloud)}" rel="noopener">Listen on SoundCloud</a>
+      ${strip ? `<a class="btn ghost" href="/shop">Shop merch</a>` : ""}
     </div>
     ${s.eventLineup ? `<div class="event fade" style="animation-delay:1.5s">
       <span class="lbl">Next event</span>
@@ -251,6 +254,7 @@ ${s.scene === false ? "" : `<div class="scene" aria-hidden="true"><img src="/sce
 </div>
 </main>
 <svg class="ground" aria-hidden="true"><svg x="100%" y="0" width="1" height="60" overflow="visible"><path d="${GROUND}" fill="none" stroke="${chrome ? "#c4c8ce" : "#fff"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></svg>
+${strip}
 ${s.grain === false ? "" : `<div class="texwrap" aria-hidden="true"><div class="tex mottle"></div><div class="tex static"></div></div>`}
 </body></html>`);
 }
@@ -274,7 +278,7 @@ const WEBPS = {
   "/wordmark-satin.webp": WORDMARK_SATIN_WEBP_B64,
 };
 
-function artSrc(name, v) {
+export function artSrc(name, v) {
   const path = v === "white" ? `/${name}-white.svg` : `/${name}-${v}.webp`;
   const data = v === "white" ? SVGS[path] : WEBPS[path];
   return `${path}?v=${fingerprint(data)}`;
@@ -316,12 +320,16 @@ export async function handleSite(request, env, url) {
     await env.DB.prepare("INSERT OR IGNORE INTO subscribers (email, source, created_at) VALUES (?,?,?)").bind(email, "website", now()).run();
     return Response.redirect(`${url.origin}/?joined=1#email`, 303);
   }
+  if (path === "/shop" || path.startsWith("/shop/")) {
+    const res = await handleShop(request, env, url);
+    if (res) return res;
+  }
   if (path === "/" && request.method === "GET") {
     const state = url.searchParams.has("joined") ? "joined" : url.searchParams.has("bad") ? "bad" : null;
     const settings = await siteSettings(env);
     if (url.searchParams.get("grain") === "off") settings.grain = false;
     if (url.searchParams.get("scene") === "off") settings.scene = false;
-    return landing(env, state, settings, url.origin);
+    return landing(env, state, settings, url.origin, await shopStrip(env));
   }
   return null;
 }

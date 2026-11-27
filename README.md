@@ -106,3 +106,23 @@ Tip: set up the post in the bot before you start sharing it, so the very first D
 ## Local testing
 
 `test/mock-ig.mjs` fakes the Instagram API and `test/run.py` runs every flow against `wrangler dev`: release and ticket DMs, tracked links, guestlist with +1s and a cap, waitlist emails, sold out mode, DM polling, Shopify sales and the stats pages.
+
+## Shop (deepsteppe.com/shop)
+
+Merch sold straight on the site with Stripe Checkout. Admin: **Open shop** on the dashboard (`/admin/shop`).
+
+1. **Products:** title, price, description, photos (resized in the browser and stored in D1), and sizes with stock, one per line: `M | 10`, or `XXL | 4 | 40` for a different price. Leave the number off for no limit. One size items: `One size | 50`.
+2. **Shipping:** flat US and worldwide rates (first item, then each extra), plus the list of countries the worldwide rate covers. The fan picks US or Worldwide in the bag before Stripe.
+3. **Stock can't oversell:** units are held while a fan is on the Stripe page and released when the checkout expires (about 30 minutes).
+4. **Orders:** `/admin/shop/orders`, with an addresses CSV for labels (Pirate Ship column names), Mark shipped with a tracking number, and refunds done in Stripe flip the order to Refunded on their own.
+5. **Auto DM tie-in:** a DM link pointing at a shop page counts the sale on that post's stats.
+
+Setup: in Stripe, Developers, API keys, copy the secret key, then Developers, Webhooks, add endpoint `https://deepsteppe.com/shop/stripe-webhook` with events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `charge.refunded`, and copy its signing secret. Then:
+
+```
+npx wrangler secret put STRIPE_SECRET_KEY
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
+npx wrangler deploy
+```
+
+Use test keys (`sk_test_...`) first and buy something with card 4242 4242 4242 4242, then swap in the live key and live webhook secret.

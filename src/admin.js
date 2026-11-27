@@ -2,6 +2,7 @@ import * as ig from "./ig.js";
 import { esc, html, redirect, hmacHex, safeEqual, getCookie, now } from "./util.js";
 import { syncShotgun, shotgunEnabled } from "./shotgun.js";
 import { ensureSubscribers, siteSettings, setSetting } from "./site.js";
+import { handleShopAdmin, shopCard } from "./shop-admin.js";
 import { getSignoff, KINDS, parseLinks, composeDm, composeMessage, getLinks, saveLinks, slugify, spotsUsed, ruleMode } from "./bot.js";
 
 const COOKIE = "autodm";
@@ -44,11 +45,11 @@ form.inline{display:inline}.kinds{display:flex;gap:8px;flex-wrap:wrap}.kinds lab
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.two{grid-template-columns:1fr}}
 `;
 
-function page(title, body) {
+export function page(title, body) {
   return html(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><div class="wrap">${body}</div></body></html>`);
 }
 
-const fmtTime = (env, ts) => new Date(ts * 1000).toLocaleString("en-US", { timeZone: env.TIMEZONE || "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+export const fmtTime = (env, ts) => new Date(ts * 1000).toLocaleString("en-US", { timeZone: env.TIMEZONE || "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const money = (n) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 function loginPage(error) {
@@ -182,7 +183,7 @@ async function dashboard(env, flash) {
       <form class="inline" method="post" action="/admin/logout"><button class="btn ghost">Log out</button></form></div>
     ${flash ? `<div class="card small">${esc(flash)}</div>` : ""}
     ${cards.join("") || `<div class="card"><p>No accounts connected yet. Hit <b>Connect an Instagram account</b> and log in as Deep Steppe, then YOON, then your own account.</p></div>`}
-    ${await subscribersCard(env)}
+    ${await shopCard(env)}${await subscribersCard(env)}
     <h3>Recent comments</h3>
     <div class="card" style="overflow-x:auto">${log.length ? `<table><tr><th>When</th><th>Account</th><th>Post</th><th>Fan</th><th>Comment</th><th>DM</th></tr>${logRows}</table>` : `<p class="muted small">Nothing yet.</p>`}</div>`);
 }
@@ -497,6 +498,10 @@ export async function handleAdmin(request, env, url) {
   if (path === "/admin/logout") return redirect("/admin", { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0` });
   if (path === "/admin" || path === "/admin/") return dashboard(env, url.searchParams.get("msg"));
 
+  if (path === "/admin/shop" || path.startsWith("/admin/shop/")) {
+    const res = await handleShopAdmin(request, env, url);
+    if (res) return res;
+  }
   let m;
   const ruleById = (rid) => env.DB.prepare("SELECT * FROM rules WHERE id = ?").bind(rid).first();
 

@@ -3,6 +3,7 @@ import { handleWebhook, pollAll, refreshTokens } from "./bot.js";
 import { handleAdmin, isAuthed } from "./admin.js";
 import { syncShotgun, shotgunEnabled } from "./shotgun.js";
 import { handleSite } from "./site.js";
+import { sweepHolds } from "./shop.js";
 import { hmacHex, safeEqual, html, redirect, esc, now } from "./util.js";
 
 function legalPage(title, body) {
@@ -223,5 +224,7 @@ export default {
     if (shotgunEnabled(env) && minute % 15 === 3) ctx.waitUntil(syncShotgun(env).then((r) => console.log("shotgun", JSON.stringify(r))).catch((e) => console.log("shotgun error", e.message)));
     // Hourly check is plenty; it only refreshes tokens close to expiring.
     if (new Date(event.scheduledTime).getUTCMinutes() === 7) ctx.waitUntil(refreshTokens(env));
+    // Shop: clear out old stock holds once an hour.
+    if (minute === 11) ctx.waitUntil(sweepHolds(env).catch((e) => console.log("sweep error", e.message)));
   },
 };
