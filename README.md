@@ -125,7 +125,7 @@ npx wrangler secret put STRIPE_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
-To load the two hoodies (Parental Advisory and Lounge, S to XXL, $70, no stock limit) with their photos:
+To load the two hoodies (Parental Advisory and Lounge, S to XXL, $75, no stock limit) with their photos:
 
 ```
 npx wrangler d1 execute autodm --remote --file schema.sql
