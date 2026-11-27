@@ -217,7 +217,7 @@ async function startCheckout(request, env, url) {
       })),
       shipping_address_collection: { allowed_countries: region === "intl" ? st.intlCountries : ["US"] },
       shipping_options: [{ shipping_rate_data: { type: "fixed_amount", display_name: region === "intl" ? "International shipping" : "US shipping", fixed_amount: { amount: shippingFor(st, region, qty), currency: "usd" } } }],
-      phone_number_collection: { enabled: region === "intl" ? "true" : "false" },
+      phone_number_collection: { enabled: "true" },
       allow_promotion_codes: "true",
       success_url: `${url.origin}/shop/thanks?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${url.origin}/shop/bag`,
